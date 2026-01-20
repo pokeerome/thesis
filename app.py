@@ -10,7 +10,9 @@ st.set_page_config(page_title="AI Review Detector", page_icon="🤖", layout="ce
 # --- Load Model and Tokenizer ---
 @st.cache_resource
 def load_model():
-    model = RobertaForSequenceClassification.from_pretrained("pokirome/roberta-fake-review-detector")
+    model = RobertaForSequenceClassification.from_pretrained(
+        "pokirome/roberta-fake-review-detector"
+    )
     tokenizer = RobertaTokenizer.from_pretrained("roberta-base")
     return model, tokenizer
 
@@ -41,7 +43,7 @@ The file must include headers (in this order):
 
 *Notice: All reviews must be from the same category to avoid bias.*
 
-If your review text contains commas, please enclose it in double quotes ("...") to avoid errors.        
+If your review text contains commas, please enclose it in double quotes ("...") to avoid errors.
 """)
 
 # --- File Upload ---
@@ -66,7 +68,7 @@ if uploaded_file is not None:
 
             if st.button("Analyze Reviews"):
                 st.info("Processing all reviews... This may take a moment.")
-                ai_probs, human_probs, cleaned_reviews = [], [], []
+                ai_probs, cleaned_reviews = [], []
 
                 # --- Clean and process each review ---
                 for text in df["review"]:
@@ -87,19 +89,16 @@ if uploaded_file is not None:
                         probabilities = torch.softmax(logits, dim=1).squeeze()
 
                     ai_prob = probabilities[1].item() * 100
-                    human_prob = probabilities[0].item() * 100
                     ai_probs.append(ai_prob)
-                    human_probs.append(human_prob)
 
                 # --- Store results ---
                 df["AI_Probability (%)"] = ai_probs
-                df["Human_Probability (%)"] = human_probs
                 df["Predicted_Label"] = df["AI_Probability (%)"].apply(
                     lambda x: "AI-generated" if x >= AI_THRESHOLD else "Human-written"
                 )
 
                 # --- Display original review instead of cleaned text ---
-                df = df[["rating", "review", "AI_Probability (%)", "Human_Probability (%)", "Predicted_Label"]]
+                df = df[["rating", "review", "AI_Probability (%)", "Predicted_Label"]]
                 df.rename(columns={"review": "Review"}, inplace=True)
 
                 st.session_state.df_results = df.copy()
@@ -134,9 +133,13 @@ if uploaded_file is not None:
                 st.markdown(f"**Average Rating (with AI-generated reviews):** {avg_with_ai:.2f}")
 
                 if avg_without_ai is not None:
-                    st.markdown(f"**Average Rating (without AI-generated reviews):** {avg_without_ai:.2f}")
+                    st.markdown(
+                        f"**Average Rating (without AI-generated reviews):** {avg_without_ai:.2f}"
+                    )
                 else:
-                    st.warning("No human-written reviews found to calculate 'without AI' average.")
+                    st.warning(
+                        "No human-written reviews found to calculate 'without AI' average."
+                    )
 
     except Exception as e:
         st.error(f"Error reading file: {e}")
